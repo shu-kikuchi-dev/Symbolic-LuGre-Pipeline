@@ -26,15 +26,18 @@ fprintf('====================================================================\n'
 p.use_noise = true;    % <<< SWITCH: Set to false (Phase 1) or true (Phase 2)
 
 % Hardware Noise Parameters (Standard 10:1 Robot Joint Actuator)
-p.enc_bits    = 16;     % 16-bit encoder (65,536 counts/rev)
-p.fc_vel      = 30.0;   % Velocity Low-Pass Filter cutoff frequency [Hz]
-p.tau_cog_amp = 0.03;   % Cogging torque amplitude [Nm] (~3% rated torque)
-p.tau_adc_std = 0.01;   % Current sensor ADC noise standard deviation [Nm]
+p.enc_bits       = 16;     % 16-bit encoder (65,536 counts/rev)
+p.enc_jitter_lsb = 0.2;    % Pre-quantization Gaussian jitter std [LSB]
+p.fc_vel         = 30.0;   % Velocity Low-Pass Filter cutoff frequency [Hz]
+p.tau_cog_amp    = 0.03;   % Cogging torque amplitude [Nm] (~3% rated torque)
+p.cog_phase      = pi / 3; % Initial cogging phase [rad] (avoids zero-crossing st th=0)
+p.tau_adc_std    = 0.01;   % Current sensor ADC noise standard deviation [Nm]
+p.rng_seed       = 42;     % Fixed seed for Common Random Numbers across methods
 
 % =========================================================================
 % --- OUTPUT DIRECTORY & AUTOMATIC MODE TAGGING ---
 % =========================================================================
-date_and_exp = '26-11-14_fix-error-at-359';
+date_and_exp = '26-11-27_fix-some-noise-error-added-some-new-errors';
 
 if p.use_noise
     mode_tag = 'Phase2_Noisy_Robustness';
@@ -394,6 +397,11 @@ fprintf('   -> Saved Table CSV & TXT to: %s\n', save_dir);
 %% ========================================================================
 
 function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
+    % Ensure identical noise realization across all 4 methods (Common Random Numbers)
+    if p.use_noise
+        rng(p.rng_seed, 'twister');
+    end
+
     N = length(t_vec);
     th_arr   = zeros(1, N);
     om_arr   = zeros(1, N);
@@ -421,10 +429,10 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
         % 0. Sensor Measurement Stage (Quantization & Filter Lag)
         % =================================================================
         if p.use_noise
-            % 16-bit Quantization + Gaussian Jitter
-            th_quant = d_th_res * round(th / d_th_res);
-            th_meas  = th_quant + (0.2 * d_th_res) * randn();
-            
+            % Pre-quantization EMI/Hall jitter -> Realistic integer-count LSB flicker
+            th_jitter = th + (p.enc_jitter_lsb * d_th_res) * randn();
+            th_meas = d_th_res * round(th_jitter / d_th_res);
+
             % Numerical velocity differentiation + 1st-order LPF
             om_raw       = (th_meas - th_meas_prev) / Ts;
             th_meas_prev = th_meas;
@@ -510,7 +518,7 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
             
             % Mechanical Dynamics (with lumped hardware disturbances)
             if p.use_noise
-                tau_dist = p.tau_cog_amp * sin(12 * th) + p.tau_adc_std * randn();
+                tau_dist = p.tau_cog_amp * sin(12 * th + p.cog_phase) + p.tau_adc_std * randn();
             else
                 tau_dist = 0.0;
             end
