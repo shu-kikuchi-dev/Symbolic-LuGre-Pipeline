@@ -358,8 +358,8 @@ for m_idx = 1:4
     om_act = results_r2{m_idx}.om;
     for zc = zc_indices(1:end)
         target_sign = sign(om_d2(zc + 1));
-        post_window = zc:min(N2, zc + round(2.0/Ts));
-        idx_cross = find(sign(om_act(post_window)) == target_sign, 1, 'first');
+        post_window = zc:min(N2, zc + round(4.0/Ts));
+        idx_cross = find(om_act(post_window) * target_sign > 1e-3, 1, 'first');
         if ~isempty(idx_cross)
             delays = [delays, (idx_cross - 1) * Ts * 1000];
         end
