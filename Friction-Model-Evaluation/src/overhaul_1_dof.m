@@ -23,7 +23,7 @@ fprintf('====================================================================\n'
 % =========================================================================
 % --- NOISE & SENSOR DISTURBANCE SETTINGS (TOGGLE SWITCH) ---
 % =========================================================================
-p.use_noise = false;    % <<< SWITCH: Set to false (Phase 1) or true (Phase 2)
+p.use_noise = true;    % <<< SWITCH: Set to false (Phase 1) or true (Phase 2)
 
 % Hardware Noise Parameters (Standard 10:1 Robot Joint Actuator)
 p.enc_bits    = 16;     % 16-bit encoder (65,536 counts/rev)
@@ -34,7 +34,7 @@ p.tau_adc_std = 0.01;   % Current sensor ADC noise standard deviation [Nm]
 % =========================================================================
 % --- OUTPUT DIRECTORY & AUTOMATIC MODE TAGGING ---
 % =========================================================================
-date_and_exp = '26-11-14_armstrong-4regimes-suite';
+date_and_exp = '26-11-14_fix-error-at-359';
 
 if p.use_noise
     mode_tag = 'Phase2_Noisy_Robustness';
@@ -356,7 +356,7 @@ for m_idx = 1:4
     % Zero-crossing deadband delay (in ms) during Regime II reversals
     delays = [];
     om_act = results_r2{m_idx}.om;
-    for zc = zc_indices(2:end-1)
+    for zc = zc_indices(1:end)
         target_sign = sign(om_d2(zc + 1));
         post_window = zc:min(N2, zc + round(2.0/Ts));
         idx_cross = find(sign(om_act(post_window)) == target_sign, 1, 'first');
