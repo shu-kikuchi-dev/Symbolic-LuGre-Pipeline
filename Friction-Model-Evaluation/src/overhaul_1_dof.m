@@ -37,7 +37,7 @@ p.rng_seed       = 42;     % Fixed seed for Common Random Numbers across methods
 % =========================================================================
 % --- OUTPUT DIRECTORY & AUTOMATIC MODE TAGGING ---
 % =========================================================================
-date_and_exp = '26-11-27_fix-some-noise-error-added-some-new-errors';
+date_and_exp = '26-11-27_updated-fallback-timeout-value-to-4000';
 
 if p.use_noise
     mode_tag = 'Phase2_Noisy_Robustness';
@@ -368,7 +368,7 @@ for m_idx = 1:4
         end
     end
     if isempty(delays)
-        delay_ms(m_idx) = 2000.0; % Stalled across window
+        delay_ms(m_idx) = 4000.0; % Stalled across 4.0 s window
     else
         delay_ms(m_idx) = mean(delays);
     end
