@@ -51,7 +51,7 @@ fig1 = figure('Name', 'Test 1: Pre-Sliding Stress-Test', 'Color', 'w', 'Position
 
 % --- Subplot 1: Amplitude Boundary Sweep (A = 1, 5, 14, 30 um at w = 10 rad/s) ---
 subplot(1, 2, 1); hold on; grid on;
-amp_sweep = [1e-6, 5e-6, 14e-6, 30e-6];
+amp_sweep = [1e-6, 5e-6, 14e-6, 30e-6, 45e-5, 50e-6];
 w_fixed = 10;
 t_end_amp = (2*pi/w_fixed) * 3;
 
