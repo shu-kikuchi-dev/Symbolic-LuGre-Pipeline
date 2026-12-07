@@ -11,7 +11,7 @@ fprintf('====================================================================\n'
 fprintf('   RUNNING 4-PHENOMENON EVALUATION SUITE WITH ode23tb SOLVER       \n');
 fprintf('====================================================================\n');
 
-date_and_exp = '26-12-7_without-xlim-of-pre-sliding';
+date_and_exp = '26-12-7_make-back-all';
 
 save_dir = fullfile(pwd, 'tmp-outputs', 'model15', '4-characteristics', date_and_exp);
 if ~exist(save_dir, 'dir'), mkdir(save_dir); end
@@ -51,7 +51,7 @@ fig1 = figure('Name', 'Test 1: Pre-Sliding Stress-Test', 'Color', 'w', 'Position
 
 % --- Subplot 1: Amplitude Boundary Sweep (A = 1, 5, 14, 30 um at w = 10 rad/s) ---
 subplot(1, 2, 1); hold on; grid on;
-amp_sweep = [1e-6, 5e-6, 14e-6, 30e-6, 45e-5, 50e-6];
+amp_sweep = [1e-6, 5e-6, 14e-6, 30e-6];
 w_fixed = 10;
 t_end_amp = (2*pi/w_fixed) * 3;
 
@@ -74,7 +74,7 @@ for A_val = amp_sweep
 end
 title('Amplitude Boundary Sweep (\omega = 10 rad/s)');
 xlabel('Displacement x [m]'); ylabel('Friction Force F [N]');
-%xlim([-3.2e-5, 3.2e-5]); ylim([-1.6, 1.6]);
+xlim([-3.2e-5, 3.2e-5]); ylim([-1.6, 1.6]);
 
 % --- Subplot 2: Frequency Sweep (Rate-Independence from 0.1 to 1000 rad/s) ---
 subplot(1, 2, 2); hold on; grid on;
