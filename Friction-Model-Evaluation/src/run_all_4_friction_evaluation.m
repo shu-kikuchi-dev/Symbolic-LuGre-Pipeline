@@ -11,7 +11,7 @@ fprintf('====================================================================\n'
 fprintf('   RUNNING 4-PHENOMENON EVALUATION SUITE WITH ode23tb SOLVER       \n');
 fprintf('====================================================================\n');
 
-date_and_exp = '26-11-06_test2-with-viscous-regime-test3-with-logscale';
+date_and_exp = '26-12-7_without-xlim-of-pre-sliding';
 
 save_dir = fullfile(pwd, 'tmp-outputs', 'model15', '4-characteristics', date_and_exp);
 if ~exist(save_dir, 'dir'), mkdir(save_dir); end
@@ -74,7 +74,7 @@ for A_val = amp_sweep
 end
 title('Amplitude Boundary Sweep (\omega = 10 rad/s)');
 xlabel('Displacement x [m]'); ylabel('Friction Force F [N]');
-xlim([-3.2e-5, 3.2e-5]); ylim([-1.6, 1.6]);
+%xlim([-3.2e-5, 3.2e-5]); ylim([-1.6, 1.6]);
 
 % --- Subplot 2: Frequency Sweep (Rate-Independence from 0.1 to 1000 rad/s) ---
 subplot(1, 2, 2); hold on; grid on;
