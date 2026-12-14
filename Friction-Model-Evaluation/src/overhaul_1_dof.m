@@ -253,10 +253,15 @@ t_end_3 = 20.0;
 t_vec3  = 0:Ts:t_end_3;
 
 % Ultra-slow crawl directly on the Stribeck cliff (v_max = 1.2 mm/s)
+% Because vs = 1.0 mrad/s, staying |v| <= 1.2 mrad/s keeps the joint
+% directly on the Stribeck negative damping slope, while Kp=50 only
+% generates at most 50*0.006(max th_desired) = 30 Nm of PD torque
+% (0.30 + Fc = 1.3 < Fs = 1.5 Nm so, both PD and Coulomb+Viscous stall
+% completely in Phase 1: Ideal, zero noise)
 A_crawl = 0.003; w_crawl = 0.4;
-th_d3 = A_crawl * (1 - cos(w_crawl * t_vec3));
-om_d3 = A_crawl * w_crawl * sin(w_crawl * t_vec3);
-al_d3 = A_crawl * (w_crawl^2) * cos(w_crawl * t_vec3);
+th_d3 = A_crawl * (1 - cos(w_crawl * t_vec3)); % desired trajectory (position)
+om_d3 = A_crawl * w_crawl * sin(w_crawl * t_vec3); % desired velocity
+al_d3 = A_crawl * (w_crawl^2) * cos(w_crawl * t_vec3); % desired acceleration
 
 results_r3 = cell(4, 1);
 for m_idx = 1:4
