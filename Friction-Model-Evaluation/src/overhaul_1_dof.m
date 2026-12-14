@@ -151,20 +151,20 @@ for s_idx = 1:size(steps1, 1)
     th_to    = steps1(s_idx, 3);
     delta_th = th_to - th_from;
     
-    idx_trans = find(t_vec1 >= t_s & t_vec1 < (t_s + T_trans1));
-    tau = (t_vec1(idx_trans) - t_s) / T_trans1;
+    idx_trans = find(t_vec1 >= t_s & t_vec1 < (t_s + T_trans1)); % Finds all time points between the 400 ms (T_trans1) moving window.
+    tau = (t_vec1(idx_trans) - t_s) / T_trans1; % Converts actual clock time into percentage progress.
     
-    th_d1(idx_trans) = th_from + delta_th * 0.5 * (1 - cos(pi * tau));
-    om_d1(idx_trans) = delta_th * (pi / (2 * T_trans1)) * sin(pi * tau);
-    al_d1(idx_trans) = delta_th * ((pi^2) / (2 * T_trans1^2)) * cos(pi * tau);
+    th_d1(idx_trans) = th_from + delta_th * 0.5 * (1 - cos(pi * tau)); % Smooth S-curve trajectory (position)
+    om_d1(idx_trans) = delta_th * (pi / (2 * T_trans1)) * sin(pi * tau); % The time derivative of position
+    al_d1(idx_trans) = delta_th * ((pi^2) / (2 * T_trans1^2)) * cos(pi * tau); % The time derivative of velocity
     
     if s_idx < size(steps1, 1)
-        t_next = steps1(s_idx + 1, 1);
+        t_next = steps1(s_idx + 1, 1); % Finds when the hold period ends (like: 5.0s before Step 2).
     else
         t_next = t_end_1;
     end
     idx_hold = find(t_vec1 >= (t_s + T_trans1) & t_vec1 <= t_next);
-    th_d1(idx_hold) = th_to;
+    th_d1(idx_hold) = th_to; % Set the next goal when it ends.
 end
 
 results_r1 = cell(4, 1);
