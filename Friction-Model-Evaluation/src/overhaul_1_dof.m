@@ -209,9 +209,9 @@ N2 = length(t_vec2);
 
 % Low-speed deliberate zero-crossing: v_max = 0.02 rad/s
 A_rev = 0.1; w_rev = 0.2;
-th_d2 = A_rev * sin(w_rev * t_vec2);
-om_d2 = A_rev * w_rev * cos(w_rev * t_vec2);
-al_d2 = -A_rev * (w_rev^2) * sin(w_rev * t_vec2);
+th_d2 = A_rev * sin(w_rev * t_vec2); % Desired Trajectory (position)
+om_d2 = A_rev * w_rev * cos(w_rev * t_vec2); % (velocity)
+al_d2 = -A_rev * (w_rev^2) * sin(w_rev * t_vec2); % (acceleration)
 
 results_r2 = cell(4, 1);
 for m_idx = 1:4
