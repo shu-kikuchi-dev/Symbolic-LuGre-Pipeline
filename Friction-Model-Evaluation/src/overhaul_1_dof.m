@@ -29,7 +29,7 @@ p.use_noise = true;    % <<< SWITCH: Set to false (Phase 1) or true (Phase 2)
 p.enc_bits       = 16;     % 16-bit encoder (65,536 counts/rev)
 p.enc_jitter_lsb = 0.2;    % Pre-quantization Gaussian jitter std [LSB]
 p.fc_vel         = 30.0;   % Velocity Low-Pass Filter cutoff frequency [Hz]
-p.tau_cog_amp    = 0.03;   % Cogging torque amplitude [Nm] (~3% rated torque)
+p.tau_cog_amp    = 0.03;   % Cogging torque amplitude [Nm]
 p.cog_phase      = pi / 3; % Initial cogging phase [rad] (avoids zero-crossing st th=0)
 p.tau_adc_std    = 0.01;   % Current sensor ADC noise standard deviation [Nm]
 p.rng_seed       = 42;     % Fixed seed for Common Random Numbers across methods
