@@ -304,9 +304,9 @@ t_vec4  = 0:Ts:t_end_4;
 
 % High-speed sprint: v_max = 5.0 rad/s (approx 48 RPM, viscous drag = 2.0 Nm!)
 A_fast = 2.0; w_fast = 2.5;
-th_d4 = A_fast * sin(w_fast * t_vec4);
-om_d4 = A_fast * w_fast * cos(w_fast * t_vec4);
-al_d4 = -A_fast * (w_fast^2) * sin(w_fast * t_vec4);
+th_d4 = A_fast * sin(w_fast * t_vec4); % desired trajectory (position)
+om_d4 = A_fast * w_fast * cos(w_fast * t_vec4); % desired velocity
+al_d4 = -A_fast * (w_fast^2) * sin(w_fast * t_vec4); % desired acceleration
 
 results_r4 = cell(4, 1);
 for m_idx = 1:4
@@ -363,13 +363,13 @@ for m_idx = 1:4
     
     % Zero-crossing deadband delay (in ms) during Regime II reversals
     delays = [];
-    om_act = results_r2{m_idx}.om;
+    om_act = results_r2{m_idx}.om; % om = velocity
     for zc = zc_indices(1:end)
         target_sign = sign(om_d2(zc + 1));
-        post_window = zc:min(N2, zc + round(4.0/Ts));
-        idx_cross = find(om_act(post_window) * target_sign > 1e-3, 1, 'first');
+        post_window = zc:min(N2, zc + round(4.0/Ts)); % Searches forward up to 4.0 s.
+        idx_cross = find(om_act(post_window) * target_sign > 1e-3, 1, 'first'); % Detects the first sample where actual shaft speed exceeds 10^{-3} rad/s in the new direction.
         if ~isempty(idx_cross)
-            delays = [delays, (idx_cross - 1) * Ts * 1000];
+            delays = [delays, (idx_cross - 1) * Ts * 1000]; % Converting the index into milliseconds.
         end
     end
     if isempty(delays)
