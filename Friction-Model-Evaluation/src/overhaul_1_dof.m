@@ -422,8 +422,8 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
     % Sensor memory and filter constants
     th_meas_prev = th;
     om_meas      = om;
-    d_th_res     = (2 * pi) / (2^p.enc_bits);
-    alpha_lpf    = (2 * pi * p.fc_vel * Ts) / (1 + 2 * pi * p.fc_vel * Ts);
+    d_th_res     = (2 * pi) / (2^p.enc_bits); % Angle per 1 encoder count
+    alpha_lpf    = (2 * pi * p.fc_vel * Ts) / (1 + 2 * pi * p.fc_vel * Ts); % Filter blending ratio
     
     % Sub-stepping parameters (100 substeps per control step -> 100 kHz continuous plant)
     n_sub = 100;
