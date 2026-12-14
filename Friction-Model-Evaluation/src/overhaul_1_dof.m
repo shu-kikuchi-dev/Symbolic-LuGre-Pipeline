@@ -50,7 +50,7 @@ if ~exist(save_dir, 'dir'), mkdir(save_dir); end
 fprintf('   -> Saving outputs to: %s\n', save_dir);
 
 % Actuator Inertia & Time Base
-p.J  = 0.01;            % Motor + Load Inertia [kg*m^2]
+p.J  = 0.01;            % Output equivalent inertia = Motor + Load Inertia [kg*m^2]
 f_ctrl = 1000;          % Control frequency: 1 kHz
 Ts = 1 / f_ctrl;        % Control period: 1 ms
 
@@ -141,9 +141,9 @@ steps1 = [
 ];
 T_trans1 = 0.4; % 400 ms smooth S-curve transition
 
-th_d1 = zeros(size(t_vec1));
-om_d1 = zeros(size(t_vec1));
-al_d1 = zeros(size(t_vec1));
+th_d1 = zeros(size(t_vec1)); % Desired angle [rad]
+om_d1 = zeros(size(t_vec1)); % Desired angular velocity [rad/s]
+al_d1 = zeros(size(t_vec1)); % Desired angular acceleration [rad/s^2]
 
 for s_idx = 1:size(steps1, 1)
     t_s      = steps1(s_idx, 1);
