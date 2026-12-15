@@ -478,7 +478,7 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
             case 'LuGre (Truth)'
                 gv_d   = p.Fc + (p.Fs - p.Fc) * exp(-(vd / p.vs)^2);
                 beta_l = (p.sigma0 * abs(vd)) / gv_d;
-                if beta_l > 1e-6 % This if/else is Exponential Time Differencing
+                if beta_l > 1e-6 % This if/else is Exponential Time Differencing (ETD)
                     % Assuming v_d and e_obs stay constant over 1 ms step
                     % T_s, meaning dzdt = 0, the equation:
                     % dzdt + beta_l*z = v_d + k_obs*e_obs has an exact
@@ -518,9 +518,12 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
         % 4. Physical Plant Integration over Ts (Analytical 100 kHz ETD Sub-stepping)
         for s = 1:n_sub % Divide Motor Controlling 1 kHz by 100, it means real plant 100 kHz calculation
             % Physical LuGre friction calculation
+            % Everything here uses the actual shaft speed and no observer
+            % term (k_obs*e_obs, because this is the real physical world.
             gv = p.Fc + (p.Fs - p.Fc) * exp(-(om / p.vs)^2);
             a = (p.sigma0 * abs(om)) / gv;
             z_ss = (gv / p.sigma0) * sign(om);
+            % ETD
             if a > 1e-6
                 z_true = z_ss + (z_true - z_ss) * exp(-a * dt);
             else
