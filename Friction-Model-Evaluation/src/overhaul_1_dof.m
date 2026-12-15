@@ -505,12 +505,13 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
                 T_fric  = p.sigma0 * z_ctrl + p.sigma1 * dz_c + p.sigma2 * vd;
         end
         
-        % Total Commanded Control Torque
+        % Total Commanded Control Torque (Brian Armstrong, et al. (1994))
         T_star = T_fb + T_ff + T_fric;
         
         % Save logged states
-        th_arr(k)   = th;
-        om_arr(k)   = om;
+        % Saving simulation data
+        th_arr(k)   = th; % physically true theta (position)
+        om_arr(k)   = om; % physically true omega (velocity)
         T_cmd(k)    = T_star;
         T_fb_arr(k) = T_fb;
         
