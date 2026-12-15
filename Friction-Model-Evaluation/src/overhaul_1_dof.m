@@ -533,18 +533,21 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
             F_fric = p.sigma0 * z_true + p.sigma1 * dz_true + p.sigma2 * om;
             
             % Mechanical Dynamics (with lumped hardware disturbances)
+            % Adds position dependent magnetic cogging torque and current
+            % ADC torque ripple
             if p.use_noise
                 tau_dist = p.tau_cog_amp * sin(12 * th + p.cog_phase) + p.tau_adc_std * randn();
             else
                 tau_dist = 0.0;
             end
             
-            d_om = ((T_star + tau_dist) - F_fric) / p.J;
-            om = om + d_om * dt;
-            th = th + om * dt;
+            d_om = ((T_star + tau_dist) - F_fric) / p.J; % Newton's 2nd law for rotation. T = J*dot{omega}. d_om means acceleration, dot{omega}.
+            om = om + d_om * dt; % calculating new omega with acceleration.
+            th = th + om * dt; % calculating new theta with velocity.
         end
     end
     
+    % Simply record arrays into output containers.
     res.th   = th_arr;
     res.om   = om_arr;
     res.e    = th_d - th_arr;
