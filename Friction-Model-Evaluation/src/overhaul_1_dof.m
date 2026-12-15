@@ -426,22 +426,23 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
     alpha_lpf    = (2 * pi * p.fc_vel * Ts) / (1 + 2 * pi * p.fc_vel * Ts); % Filter blending ratio
     
     % Sub-stepping parameters (100 substeps per control step -> 100 kHz continuous plant)
-    n_sub = 100;
-    dt = Ts / n_sub;
+    % Time resolution of the physical plant
+    n_sub = 100; % Divides each 1 ms into 100 tiny steps for the plant
+    dt = Ts / n_sub; % with n_sub=100, dt = 10 um, 100 kHz (Controller: 1 kHz)
     
-    for k = 1:N
+    for k = 1:N % Runs once every 1 ms (1 kHz, Controller)
         % =================================================================
         % 0. Sensor Measurement Stage (Quantization & Filter Lag)
         % =================================================================
         if p.use_noise
             % Pre-quantization EMI/Hall jitter -> Realistic integer-count LSB flicker
-            th_jitter = th + (p.enc_jitter_lsb * d_th_res) * randn();
-            th_meas = d_th_res * round(th_jitter / d_th_res);
+            th_jitter = th + (p.enc_jitter_lsb * d_th_res) * randn(); % Add Gaussian sensor white noise to the true angle th.
+            th_meas = d_th_res * round(th_jitter / d_th_res); % Divides by d_th_res, rounds to the nearest whole integer encoder count, and multiples back by d_th_res ti return radians.
 
             % Numerical velocity differentiation + 1st-order LPF
-            om_raw       = (th_meas - th_meas_prev) / Ts;
+            om_raw       = (th_meas - th_meas_prev) / Ts; % omega_raw that has spikes.
             th_meas_prev = th_meas;
-            om_meas      = (1 - alpha_lpf) * om_meas + alpha_lpf * om_raw;
+            om_meas      = (1 - alpha_lpf) * om_meas + alpha_lpf * om_raw; % spike eased, smoothed new omega_meas.
         else
             % Ideal noiseless read
             th_meas = th;
@@ -508,7 +509,7 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
         T_fb_arr(k) = T_fb;
         
         % 4. Physical Plant Integration over Ts (Analytical 100 kHz ETD Sub-stepping)
-        for s = 1:n_sub
+        for s = 1:n_sub % Divide Motor Controlling 1 kHz by 100, it means real plant 100 kHz calculation
             % Physical LuGre friction calculation
             gv = p.Fc + (p.Fs - p.Fc) * exp(-(om / p.vs)^2);
             a = (p.sigma0 * abs(om)) / gv;
