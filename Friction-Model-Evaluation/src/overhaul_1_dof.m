@@ -453,11 +453,11 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
         T_fb = Kp * (th_d(k) - th_meas) + Kv * (om_d(k) - om_meas);
         
         % 2. Inertial Feedforward (Acceleration only; linear viscous damping omitted)
-        T_ff = p.J * al_d(k);
+        T_ff = p.J * al_d(k); % al_d is an acceleration
         
         % 3. Friction Feedforward (Unified Model with Observer & Anti-Hunting Deadband)
-        vd = om_d(k);
-        k_obs = 0.5;                % Observer gain (Canudas de Wit 1995, Eq. 12)
+        vd = om_d(k); % om_d is a velocity 
+        k_obs = 0.5;                % Observer gain of the error term (Canudas de Wit 1995, Eq. 12)
         e_pos = th_d(k) - th_meas;  % Position tracking error
         
         % Standstill Anti-Hunting Deadband (Eliminates torque buzzing at rest)
@@ -478,14 +478,20 @@ function res = run_actuator_sim(t_vec, th_d, om_d, al_d, method, p, Kp, Kv, Ts)
             case 'LuGre (Truth)'
                 gv_d   = p.Fc + (p.Fs - p.Fc) * exp(-(vd / p.vs)^2);
                 beta_l = (p.sigma0 * abs(vd)) / gv_d;
-                if beta_l > 1e-6
+                if beta_l > 1e-6 % This if/else is Exponential Time Differencing
+                    % Assuming v_d and e_obs stay constant over 1 ms step
+                    % T_s, meaning dzdt = 0, the equation:
+                    % dzdt + beta_l*z = v_d + k_obs*e_obs has an exact
+                    % analytical solution z_ss_l.
                     z_ss_l = (vd + k_obs * e_obs) / beta_l;
                     z_ctrl = z_ss_l + (z_ctrl - z_ss_l) * exp(-beta_l * Ts);
                 else
+                    % Simply assuming linear change (dividing by beta_l
+                    % approx zero leading explosion.
                     z_ctrl = z_ctrl + Ts * (vd + k_obs * e_obs);
                 end
-                dz_c = vd - beta_l * z_ctrl + k_obs * e_obs;
-                T_fric = p.sigma0 * z_ctrl + p.sigma1 * dz_c + p.sigma2 * vd;
+                dz_c = vd - beta_l * z_ctrl + k_obs * e_obs; % Calculating new dzdt with new z
+                T_fric = p.sigma0 * z_ctrl + p.sigma1 * dz_c + p.sigma2 * vd; % eventual frictional force
             
             case 'Model 15 (Proposed)'
                 % PURE ALGEBRAIC BACKWARD EULER WITH OBSERVER (Zero exp, unconditionally stable!)
