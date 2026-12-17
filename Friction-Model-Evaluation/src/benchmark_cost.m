@@ -56,6 +56,10 @@ n_evals    = length(vd_vec) * n_repeats;             % 1,000,000 evals per trial
 n_warmup   = 5; % Runs 5 untimed passes first so MATLAB's JIT compiler finishes all functions before any timing starts.
 n_trials   = 30; % Runs 30 timed trials so we can report robust Median and IQR statistics.
 
+% untimed: Simply means not measured with tic and toc. 
+%          Dont record how long they took that just lets MATLAB
+%          finish compiling them in the background.
+
 % Compute exact average exp() calls for LuGre on this input vector
 gv_tmp     = Fc + dF * exp(-(vd_vec * inv_vs).^2);
 beta_tmp   = (sigma0 * abs(vd_vec)) ./ gv_tmp;
