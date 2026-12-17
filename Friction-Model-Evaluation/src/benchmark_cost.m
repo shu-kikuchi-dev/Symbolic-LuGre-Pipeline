@@ -74,8 +74,9 @@ for w = 1:n_warmup
 end
 
 %% --- 4. Timed Trials with Rotating Order (30 trials x 1e6 evals) ---
-fprintf('>>> Running %d timed trials (%d evaluations each)...\n', n_trials, n_evals);
-t_cv_us    = zeros(n_trials, 1);
+% n_trials = 30 times, n_evals = 1 000 000 times per trial.
+fprintf('>>> Running %d timed trials (%d evaluations each)...\n', n_trials, n_evals); 
+t_cv_us    = zeros(n_trials, 1); % cv = coulomb+viscous
 t_lugre_us = zeros(n_trials, 1);
 t_m15_us   = zeros(n_trials, 1);
 chk = zeros(1, 3);
