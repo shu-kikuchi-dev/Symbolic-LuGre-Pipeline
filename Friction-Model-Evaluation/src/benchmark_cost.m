@@ -5,15 +5,17 @@
 %     2. Exact Hardware-Independent Operation Count (incl. Mul, Add/Sub, Div)
 % ========================================================================
 clearvars; clc;
-rng(42, 'twister');
+rng(42, 'twister'); % fixed random seed.
 
 fprintf('====================================================================\n');
 fprintf('   STANDALONE COMPUTATIONAL COST BENCHMARK (Section 4.3)            \n');
 fprintf('====================================================================\n');
 
 %% --- 1. Model Parameters (Unpacked Scalars) ---
-Ts     = 0.001;
-k_obs  = 0.5;
+Ts     = 0.001; % 1kHz
+k_obs  = 0.5; % observer's error correction term coefficient.
+
+% LuGre Consrants
 sigma0 = 1e5;
 sigma1 = sqrt(sigma0);
 sigma2 = 0.4;
@@ -32,7 +34,7 @@ dF     = Fs - Fc;
 inv_vs = 1.0 / vs;
 
 %% --- 2. Multi-Regime Input Vector (2,000 samples = 32 KB L1-fit, x500 = 1e6/trial) ---
-N_seg  = 500;
+N_seg  = 500; % 500 times 4 regime, so entire samples are 2000. 
 vd_vec = [ ...
     zeros(1, N_seg), ...                             % 25% Standstill (exercises beta_l == 0 branch)
     0.02 * sin(linspace(0, 4*pi, N_seg)), ...        % 25% Slow Reversals
@@ -40,16 +42,24 @@ vd_vec = [ ...
     5.0 * sin(linspace(0, 4*pi, N_seg)) ...          % 25% High-Speed Viscous
 ];
 e_vec = 5e-4 * (2 * rand(1, 4 * N_seg) - 1);         % Position error [-0.5, +0.5] mrad
+% rand(1, 2000) generates random numbers in [0, 1].
+% 2 * rand(1, 2000) make the random range bigger to [0, 2].
+% 2 * rand(1, 2000) -1 shift the entire random range to [-1, 1].
+% timing 5e-4 make the unit range into [-0.5, +0.5] mrad.
+
+% Since each MATLAB double takes 8 bytes, entire two 2000 samples arrays 
+% (vd_vec and e_vec) become 2 * 2000 * 8 = 32 kB which fits inside a
+% standard CPU L1 data cache (32-48 kB)
 
 n_repeats  = 500;
 n_evals    = length(vd_vec) * n_repeats;             % 1,000,000 evals per trial
-n_warmup   = 5;
-n_trials   = 30;
+n_warmup   = 5; % Runs 5 untimed passes first so MATLAB's JIT compiler finishes all functions before any timing starts.
+n_trials   = 30; % Runs 30 timed trials so we can report robust Median and IQR statistics.
 
 % Compute exact average exp() calls for LuGre on this input vector
 gv_tmp     = Fc + dF * exp(-(vd_vec * inv_vs).^2);
 beta_tmp   = (sigma0 * abs(vd_vec)) ./ gv_tmp;
-avg_exp_lg = 1.0 + mean(beta_tmp > 1e-6);
+avg_exp_lg = 1.0 + mean(beta_tmp > 1e-6); % LuGre only calculates 2nd exp() when beta_tmp > 1e-6.
 
 %% --- 3. JIT Warm-Up Phase (Untimed) ---
 fprintf('>>> Warming up MATLAB JIT (%d passes)...\n', n_warmup);
