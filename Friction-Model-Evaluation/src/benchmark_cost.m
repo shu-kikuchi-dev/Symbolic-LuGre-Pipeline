@@ -137,13 +137,19 @@ disp(T_ops);
 fprintf('    (Anti-DCE Checksums: %.3e, %.3e, %.3e)\n', chk(1), chk(2), chk(3));
 
 %% --- Local Helper & Kernel Functions ---
+% IQR: The Interquartile Range. Measures how spread out a dataset is.
+%      Becauseit relies only on rank/order positions rather than extreme 
+%      values, IQR is resistant (robust) to outliers.
+%          IQR = Q3 - Q1
+%      Q1: 25th percentile, Q3: 75th percentile
 function q_iqr = calc_iqr(x)
-    sx = sort(x(:));
+    sx = sort(x(:)); % sort the 30 trial times from fastest to slowest.
     n  = length(sx);
-    pct = 100 * ((1:n) - 0.5) / n;
-    q_iqr = interp1(pct, sx, 75) - interp1(pct, sx, 25);
+    pct = 100 * ((1:n) - 0.5) / n; % Assigning percentile numbers to the each trial.
+    q_iqr = interp1(pct, sx, 75) - interp1(pct, sx, 25); % Calculate IQR.
 end
 
+% Coulomb+Viscous
 function chk = bench_cv(vd_vec, n_repeats, Fc, sigma2)
     N = length(vd_vec);
     chk = 0.0;
@@ -156,6 +162,7 @@ function chk = bench_cv(vd_vec, n_repeats, Fc, sigma2)
     end
 end
 
+% LuGre
 function [chk, z_ctrl] = bench_lugre(vd_vec, e_vec, n_repeats, Ts, k_obs, sigma0, sigma1, sigma2, Fc, dF, inv_vs)
     N = length(vd_vec);
     z_ctrl = 0.0;
@@ -181,6 +188,7 @@ function [chk, z_ctrl] = bench_lugre(vd_vec, e_vec, n_repeats, Ts, k_obs, sigma0
     end
 end
 
+% Model 15
 function [chk, z_ctrl] = bench_model15(vd_vec, e_vec, n_repeats, Ts, k_obs, sigma0, sigma1, sigma2, S0, K, C2)
     N = length(vd_vec);
     z_ctrl = 0.0;
