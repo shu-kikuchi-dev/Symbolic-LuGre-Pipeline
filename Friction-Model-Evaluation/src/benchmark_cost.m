@@ -1,8 +1,8 @@
 %% ========================================================================
 %   STANDALONE COMPUTATIONAL COST BENCHMARK (Section 4.3)
 %   Measures:
-%     1. Friction Kernel Execution Time (1,000,000 evals x 30 trials)
-%     2. Exact Hardware-Independent Operation Count
+%     1. Friction Kernel Execution Time (1,000,000 evals x 30 trials, L1-fit)
+%     2. Exact Hardware-Independent Operation Count (incl. Mul, Add/Sub, Div)
 % ========================================================================
 clearvars; clc;
 rng(42, 'twister');
@@ -31,25 +31,30 @@ K  = (S0^2) * C1;
 dF     = Fs - Fc;
 inv_vs = 1.0 / vs;
 
-%% --- 2. Multi-Regime Input Vector (10,000 samples x 100 repeats = 1e6/trial) ---
-N_seg  = 2500;
+%% --- 2. Multi-Regime Input Vector (2,000 samples = 32 KB L1-fit, x500 = 1e6/trial) ---
+N_seg  = 500;
 vd_vec = [ ...
-    zeros(1, N_seg), ...                        % 25% Standstill (exercises beta_l == 0 branch)
-    0.02 * sin(linspace(0, 4*pi, N_seg)), ...   % 25% Slow Reversals
+    zeros(1, N_seg), ...                             % 25% Standstill (exercises beta_l == 0 branch)
+    0.02 * sin(linspace(0, 4*pi, N_seg)), ...        % 25% Slow Reversals
     0.0012 * abs(sin(linspace(0, 4*pi, N_seg))), ... % 25% Stribeck Crawl
-    5.0 * sin(linspace(0, 4*pi, N_seg)) ...     % 25% High-Speed Viscous
+    5.0 * sin(linspace(0, 4*pi, N_seg)) ...          % 25% High-Speed Viscous
 ];
-e_vec = 5e-4 * (2 * rand(1, 4 * N_seg) - 1);    % Position error [-0.5, +0.5] mrad
+e_vec = 5e-4 * (2 * rand(1, 4 * N_seg) - 1);         % Position error [-0.5, +0.5] mrad
 
-n_repeats  = 100;
-n_evals    = length(vd_vec) * n_repeats;        % 1,000,000 evals per trial
+n_repeats  = 500;
+n_evals    = length(vd_vec) * n_repeats;             % 1,000,000 evals per trial
 n_warmup   = 5;
 n_trials   = 30;
+
+% Compute exact average exp() calls for LuGre on this input vector
+gv_tmp     = Fc + dF * exp(-(vd_vec * inv_vs).^2);
+beta_tmp   = (sigma0 * abs(vd_vec)) ./ gv_tmp;
+avg_exp_lg = 1.0 + mean(beta_tmp > 1e-6);
 
 %% --- 3. JIT Warm-Up Phase (Untimed) ---
 fprintf('>>> Warming up MATLAB JIT (%d passes)...\n', n_warmup);
 for w = 1:n_warmup
-    [~] = bench_cv(vd_vec, n_repeats, Fc, sigma2);
+    [~]    = bench_cv(vd_vec, n_repeats, Fc, sigma2);
     [~, ~] = bench_lugre(vd_vec, e_vec, n_repeats, Ts, k_obs, sigma0, sigma1, sigma2, Fc, dF, inv_vs);
     [~, ~] = bench_model15(vd_vec, e_vec, n_repeats, Ts, k_obs, sigma0, sigma1, sigma2, S0, K, C2);
 end
@@ -81,28 +86,49 @@ for tr = 1:n_trials
     end
 end
 
-%% --- 5. Results Summary ---
-med_cv    = median(t_cv_us);    std_cv    = std(t_cv_us);
-med_lugre = median(t_lugre_us); std_lugre = std(t_lugre_us);
-med_m15   = median(t_m15_us);   std_m15   = std(t_m15_us);
+%% --- 5. Results & Exact Operation-Count Summary ---
+med_cv    = median(t_cv_us);    iqr_cv    = calc_iqr(t_cv_us);
+med_lugre = median(t_lugre_us); iqr_lugre = calc_iqr(t_lugre_us);
+med_m15   = median(t_m15_us);   iqr_m15   = calc_iqr(t_m15_us);
 
 speedup_pct = (med_lugre - med_m15) / med_lugre * 100.0;
 speedup_x   = med_lugre / med_m15;
 
-T_bench = table( ...
+T_timing = table( ...
     {'Coulomb+Viscous'; 'LuGre (Truth)'; 'Model 15 (Proposed)'}, ...
     [med_cv; med_lugre; med_m15], ...
-    [std_cv; std_lugre; std_m15], ...
-    [0; 2; 0], ...
-    [1; 0; 0], ...
-    [0; 1; 0], ...
-    'VariableNames', {'Method', 'Median_us', 'Std_us', 'Exp_Calls', 'Tanh_Calls', 'Branches'});
+    [iqr_cv; iqr_lugre; iqr_m15], ...
+    'VariableNames', {'Method', 'Median_us', 'IQR_us'});
 
-disp(T_bench);
-fprintf('>>> Model 15 vs. LuGre Speedup: %.2f%% faster (%.2fx)\n', speedup_pct, speedup_x);
+% Exact per-step op counts (LuGre shows worst-case moving branch; standstill uses 10 Mul, 6 Add/Sub, 1 Div, 1 Exp)
+T_ops = table( ...
+    {'Coulomb+Viscous'; 'LuGre (Truth)'; 'Model 15 (Proposed)'}, ...
+    [3; 11; 11], ...
+    [1;  7;  8], ...
+    [0;  2;  2], ...
+    [0;  1;  1], ...
+    [0;  2;  0], ...
+    [0; avg_exp_lg; 0], ...
+    [1;  0;  0], ...
+    [0;  1;  0], ...
+    'VariableNames', {'Method', 'Mul', 'Add_Sub', 'Div', 'Abs', 'Exp_Worst', 'Exp_Avg', 'Tanh', 'Branches'});
+
+fprintf('\n--- Host Timing Summary (30 trials x 1e6 evals) ---\n');
+disp(T_timing);
+fprintf('>>> Model 15 vs. LuGre Speedup: %.2f%% faster (%.2fx)\n\n', speedup_pct, speedup_x);
+
+fprintf('--- Exact Per-Step Operation Count (LuGre = active-motion branch) ---\n');
+disp(T_ops);
 fprintf('    (Anti-DCE Checksums: %.3e, %.3e, %.3e)\n', chk(1), chk(2), chk(3));
 
-%% --- Local Kernel Functions (Clean JIT Compilation) ---
+%% --- Local Helper & Kernel Functions ---
+function q_iqr = calc_iqr(x)
+    sx = sort(x(:));
+    n  = length(sx);
+    pct = 100 * ((1:n) - 0.5) / n;
+    q_iqr = interp1(pct, sx, 75) - interp1(pct, sx, 25);
+end
+
 function chk = bench_cv(vd_vec, n_repeats, Fc, sigma2)
     N = length(vd_vec);
     chk = 0.0;
@@ -121,12 +147,12 @@ function [chk, z_ctrl] = bench_lugre(vd_vec, e_vec, n_repeats, Ts, k_obs, sigma0
     chk = 0.0;
     for r = 1:n_repeats
         for k = 1:N
-            vd    = vd_vec(k);
-            e_obs = e_vec(k);
-            tmp   = vd * inv_vs;
-            gv_d  = Fc + dF * exp(-(tmp * tmp));
+            vd     = vd_vec(k);
+            e_obs  = e_vec(k);
+            tmp    = vd * inv_vs;
+            gv_d   = Fc + dF * exp(-(tmp * tmp));
             beta_l = (sigma0 * abs(vd)) / gv_d;
-            u_eff = vd + k_obs * e_obs;
+            u_eff  = vd + k_obs * e_obs;
             if beta_l > 1e-6
                 z_ss_l = u_eff / beta_l;
                 z_ctrl = z_ss_l + (z_ctrl - z_ss_l) * exp(-beta_l * Ts);
